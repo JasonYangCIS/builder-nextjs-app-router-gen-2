@@ -54,7 +54,7 @@ async function generateWithPollinations(
 
 async function toWebFriendly(buffer: Buffer): Promise<{ buffer: Buffer; ext: string }> {
   // sharp ships with Next.js; only fall back to raw bytes if it cannot be loaded.
-  let sharp: typeof import("sharp");
+  let sharp: typeof import("sharp").default;
   try {
     sharp = (await import("sharp")).default;
   } catch {
