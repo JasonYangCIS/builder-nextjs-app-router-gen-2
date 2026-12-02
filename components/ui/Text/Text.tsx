@@ -70,7 +70,8 @@ export function Text({
   id,
 }: TextProps) {
   const Tag = as ?? variantElement[variant]
-  const content = children ?? text
+  const hasChildren = React.Children.count(children) > 0
+  const content = hasChildren ? children : text
 
   return (
     <Tag

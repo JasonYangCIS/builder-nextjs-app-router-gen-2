@@ -33,9 +33,9 @@ const baseConfig: NextConfig = {
   },
 };
 
-// Disable Builder dev tools during testing to prevent pointer event interception
-const nextConfig: NextConfig = process.env.PLAYWRIGHT_TEST === 'true'
-  ? baseConfig
-  : BuilderDevTools()(baseConfig);
+// Disabled: @builder.io/dev-tools webpack plugin (<=1.103.3) crashes with
+// "createDevTools() requires a TypeScript instance" and hangs the dev server.
+// Re-enable once fixed upstream.
+const nextConfig: NextConfig = BuilderDevTools({ enabled: false })(baseConfig);
 
 export default nextConfig;

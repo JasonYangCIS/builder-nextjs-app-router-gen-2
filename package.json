@@ -20,7 +20,7 @@
     "test:visual:update": "playwright test tests/visual --update-snapshots"
   },
   "dependencies": {
-    "@builder.io/dev-tools": "^1.34.0",
+    "@builder.io/dev-tools": "^1.103.3",
     "@builder.io/sdk-react": "^5.4.9",
     "@radix-ui/react-label": "^2.1.8",
     "@radix-ui/react-slot": "^1.2.4",
