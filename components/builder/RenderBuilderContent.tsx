@@ -15,6 +15,8 @@ interface RenderBuilderContentProps {
 }
 
 export function RenderBuilderContent({ content, model, data, locale }: RenderBuilderContentProps) {
+  const customData = { ...data, hello: 'hi' }
+
   if (content || isPreviewing()) {
     return (
       <Content
@@ -24,7 +26,7 @@ export function RenderBuilderContent({ content, model, data, locale }: RenderBui
         model={model}
         customComponents={filterComponentsForModel(CUSTOM_COMPONENTS, model)}
         locale={locale}
-        {...(data && { data })}
+        data={customData}
       />
     );
   }
