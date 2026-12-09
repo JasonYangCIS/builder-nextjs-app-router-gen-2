@@ -19,6 +19,6 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE() {
   const res = NextResponse.json({ ok: true });
-  res.cookies.set(COOKIE_NAME, "", { path: "/", maxAge: 0 });
+  res.cookies.set(COOKIE_NAME, "", { path: "/", maxAge: 0, sameSite: "none", secure: true });
   return res;
 }
