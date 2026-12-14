@@ -23,6 +23,13 @@ function parseSearchTerms(input: string): string[] {
     .filter(Boolean);
 }
 
+function buildQuery(terms: string[], brand: string): Record<string, unknown> {
+  const conditions: Record<string, unknown>[] = [];
+  if (terms.length > 0) conditions.push({ "data.searchTerms": { $in: terms } });
+  if (brand) conditions.push({ "data.brand": brand });
+  return conditions.length > 1 ? { $or: conditions } : (conditions[0] ?? {});
+}
+
 function buildCodeExample(terms: string[], locale: string): string {
   const termsList = terms.length > 0 ? terms : ["cheese", "butter"];
   return `import { fetchEntries } from "@builder.io/sdk-react";
@@ -37,10 +44,30 @@ const entries = await fetchEntries({
 });`;
 }
 
+function buildOrCodeExample(terms: string[], brand: string, locale: string): string {
+  const termsList = JSON.stringify(terms.length > 0 ? terms : ["cheese", "butter"]);
+  const brandValue = JSON.stringify(brand || "hello");
+  return `import { fetchEntries } from "@builder.io/sdk-react";
+
+const entries = await fetchEntries({
+  model: "${config.models.page}",
+  apiKey: config.envs.builderApiKey,
+  locale: "${locale}",
+  query: {
+    $or: [
+      { "data.searchTerms": { $in: ${termsList} } },
+      { "data.brand": ${brandValue} },
+    ],
+  },
+});`;
+}
+
 export default function SearchTermDemo() {
   const locale = getLocaleFromPath(usePathname());
   const [searchInput, setSearchInput] = useState("cheese");
+  const [brandInput, setBrandInput] = useState("hello");
   const [submittedTerms, setSubmittedTerms] = useState<string[] | null>(null);
+  const [submittedBrand, setSubmittedBrand] = useState<string | null>(null);
   const [results, setResults] = useState<SearchTermResult[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,9 +75,11 @@ export default function SearchTermDemo() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const terms = parseSearchTerms(searchInput);
+    const brand = brandInput.trim();
     setSubmittedTerms(terms);
+    setSubmittedBrand(brand);
 
-    if (terms.length === 0) {
+    if (terms.length === 0 && !brand) {
       setResults([]);
       return;
     }
@@ -63,7 +92,7 @@ export default function SearchTermDemo() {
         model: config.models.page,
         apiKey: config.envs.builderApiKey,
         locale,
-        query: { "data.searchTerms": { $in: terms } },
+        query: buildQuery(terms, brand),
         limit: 20,
       });
 
@@ -87,7 +116,13 @@ export default function SearchTermDemo() {
     }
   }
 
-  const codeExample = buildCodeExample(submittedTerms ?? parseSearchTerms(searchInput), locale);
+  const activeTerms = submittedTerms ?? parseSearchTerms(searchInput);
+  const codeExample = buildCodeExample(activeTerms, locale);
+  const orCodeExample = buildOrCodeExample(
+    activeTerms,
+    submittedBrand ?? brandInput.trim(),
+    locale,
+  );
 
   return (
     <div className="flex flex-col gap-10">
@@ -109,6 +144,15 @@ export default function SearchTermDemo() {
               placeholder="cheese, butter"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
+            />
+
+            <FormInput
+              className="sm:w-32"
+              label="Brand"
+              helperText="Matches data.brand (OR)"
+              placeholder="hello"
+              value={brandInput}
+              onChange={(e) => setBrandInput(e.target.value)}
             />
 
             <Button type="submit" disabled={loading}>
@@ -142,14 +186,22 @@ export default function SearchTermDemo() {
                       <Text variant="label" as="p">{result.title}</Text>
                     )}
                     <div className="mt-2 flex flex-wrap gap-1.5">
-                      {result.searchTerms.map((term) => (
-                        <Badge
-                          key={term}
-                          variant={result.matchedTerms.includes(term) ? "secondary" : "outline"}
-                        >
-                          {term}
-                        </Badge>
-                      ))}
+                      {result.searchTerms.map((term) => {
+                        const isMatch = result.matchedTerms.includes(term);
+                        return (
+                          <Badge
+                            key={term}
+                            variant={isMatch ? "secondary" : "outline"}
+                            className={
+                              isMatch
+                                ? "rounded-none border-2 border-primary ring-2 ring-primary/30"
+                                : undefined
+                            }
+                          >
+                            {term}
+                          </Badge>
+                        );
+                      })}
                     </div>
                   </div>
                 );
@@ -167,6 +219,17 @@ export default function SearchTermDemo() {
         </Text>
         <pre className="overflow-x-auto rounded-lg bg-muted p-4 text-sm">
           <code className="font-mono">{codeExample}</code>
+        </pre>
+      </div>
+
+      <div>
+        <Text variant="h5" as="h3" className="mb-3">Combining conditions with OR</Text>
+        <Text variant="body-sm" color="muted" className="mb-3">
+          Wrap conditions in `$or` to return entries that match either `data.searchTerms` or
+          `data.brand`.
+        </Text>
+        <pre className="overflow-x-auto rounded-lg bg-muted p-4 text-sm">
+          <code className="font-mono">{orCodeExample}</code>
         </pre>
       </div>
     </div>
