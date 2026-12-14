@@ -23,10 +23,10 @@ function parseSearchTerms(input: string): string[] {
     .filter(Boolean);
 }
 
-function buildQuery(terms: string[], bu: string): Record<string, unknown> {
+function buildQuery(terms: string[], brand: string): Record<string, unknown> {
   const conditions: Record<string, unknown>[] = [];
   if (terms.length > 0) conditions.push({ "data.searchTerms": { $in: terms } });
-  if (bu) conditions.push({ "data.bu": bu });
+  if (brand) conditions.push({ "data.brand": brand });
   return conditions.length > 1 ? { $or: conditions } : (conditions[0] ?? {});
 }
 
@@ -44,9 +44,9 @@ const entries = await fetchEntries({
 });`;
 }
 
-function buildOrCodeExample(terms: string[], bu: string, locale: string): string {
+function buildOrCodeExample(terms: string[], brand: string, locale: string): string {
   const termsList = JSON.stringify(terms.length > 0 ? terms : ["cheese", "butter"]);
-  const buValue = JSON.stringify(bu || "123");
+  const brandValue = JSON.stringify(brand || "hello");
   return `import { fetchEntries } from "@builder.io/sdk-react";
 
 const entries = await fetchEntries({
@@ -56,7 +56,7 @@ const entries = await fetchEntries({
   query: {
     $or: [
       { "data.searchTerms": { $in: ${termsList} } },
-      { "data.bu": ${buValue} },
+      { "data.brand": ${brandValue} },
     ],
   },
 });`;
@@ -65,9 +65,9 @@ const entries = await fetchEntries({
 export default function SearchTermDemo() {
   const locale = getLocaleFromPath(usePathname());
   const [searchInput, setSearchInput] = useState("cheese");
-  const [buInput, setBuInput] = useState("");
+  const [brandInput, setBrandInput] = useState("hello");
   const [submittedTerms, setSubmittedTerms] = useState<string[] | null>(null);
-  const [submittedBu, setSubmittedBu] = useState<string | null>(null);
+  const [submittedBrand, setSubmittedBrand] = useState<string | null>(null);
   const [results, setResults] = useState<SearchTermResult[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -75,11 +75,11 @@ export default function SearchTermDemo() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const terms = parseSearchTerms(searchInput);
-    const bu = buInput.trim();
+    const brand = brandInput.trim();
     setSubmittedTerms(terms);
-    setSubmittedBu(bu);
+    setSubmittedBrand(brand);
 
-    if (terms.length === 0 && !bu) {
+    if (terms.length === 0 && !brand) {
       setResults([]);
       return;
     }
@@ -92,7 +92,7 @@ export default function SearchTermDemo() {
         model: config.models.page,
         apiKey: config.envs.builderApiKey,
         locale,
-        query: buildQuery(terms, bu),
+        query: buildQuery(terms, brand),
         limit: 20,
       });
 
@@ -120,7 +120,7 @@ export default function SearchTermDemo() {
   const codeExample = buildCodeExample(activeTerms, locale);
   const orCodeExample = buildOrCodeExample(
     activeTerms,
-    submittedBu ?? buInput.trim(),
+    submittedBrand ?? brandInput.trim(),
     locale,
   );
 
@@ -148,11 +148,11 @@ export default function SearchTermDemo() {
 
             <FormInput
               className="sm:w-32"
-              label="BU"
-              helperText="Matches data.bu (OR)"
-              placeholder="123"
-              value={buInput}
-              onChange={(e) => setBuInput(e.target.value)}
+              label="Brand"
+              helperText="Matches data.brand (OR)"
+              placeholder="hello"
+              value={brandInput}
+              onChange={(e) => setBrandInput(e.target.value)}
             />
 
             <Button type="submit" disabled={loading}>
@@ -218,7 +218,7 @@ export default function SearchTermDemo() {
         <Text variant="h5" as="h3" className="mb-3">Combining conditions with OR</Text>
         <Text variant="body-sm" color="muted" className="mb-3">
           Wrap conditions in `$or` to return entries that match either `data.searchTerms` or
-          `data.bu`.
+          `data.brand`.
         </Text>
         <pre className="overflow-x-auto rounded-lg bg-muted p-4 text-sm">
           <code className="font-mono">{orCodeExample}</code>
