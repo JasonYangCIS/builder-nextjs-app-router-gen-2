@@ -31,14 +31,20 @@ function buildQuery(terms: string[], bu: string): Record<string, unknown> {
 }
 
 function buildCodeExample(terms: string[], bu: string, locale: string): string {
-  const query = buildQuery(terms.length > 0 || bu ? terms : ["cheese", "butter"], bu);
+  const termsList = JSON.stringify(terms.length > 0 ? terms : ["cheese", "butter"]);
+  const buValue = JSON.stringify(bu || "123");
   return `import { fetchEntries } from "@builder.io/sdk-react";
 
 const entries = await fetchEntries({
   model: "${config.models.page}",
   apiKey: config.envs.builderApiKey,
   locale: "${locale}",
-  query: ${JSON.stringify(query, null, 2).replace(/\n/g, "\n  ")},
+  query: {
+    $or: [
+      { "data.searchTerms": { $in: ${termsList} } },
+      { "data.bu": ${buValue} },
+    ],
+  },
 });`;
 }
 
