@@ -23,24 +23,31 @@ function parseSearchTerms(input: string): string[] {
     .filter(Boolean);
 }
 
-function buildCodeExample(terms: string[], locale: string): string {
-  const termsList = terms.length > 0 ? terms : ["cheese", "butter"];
+function buildQuery(terms: string[], bu: string): Record<string, unknown> {
+  const conditions: Record<string, unknown>[] = [];
+  if (terms.length > 0) conditions.push({ "data.searchTerms": { $in: terms } });
+  if (bu) conditions.push({ "data.bu": bu });
+  return conditions.length > 1 ? { $or: conditions } : (conditions[0] ?? {});
+}
+
+function buildCodeExample(terms: string[], bu: string, locale: string): string {
+  const query = buildQuery(terms.length > 0 || bu ? terms : ["cheese", "butter"], bu);
   return `import { fetchEntries } from "@builder.io/sdk-react";
 
 const entries = await fetchEntries({
   model: "${config.models.page}",
   apiKey: config.envs.builderApiKey,
   locale: "${locale}",
-  query: {
-    "data.searchTerms": { $in: ${JSON.stringify(termsList)} },
-  },
+  query: ${JSON.stringify(query, null, 2).replace(/\n/g, "\n  ")},
 });`;
 }
 
 export default function SearchTermDemo() {
   const locale = getLocaleFromPath(usePathname());
   const [searchInput, setSearchInput] = useState("cheese");
+  const [buInput, setBuInput] = useState("");
   const [submittedTerms, setSubmittedTerms] = useState<string[] | null>(null);
+  const [submittedBu, setSubmittedBu] = useState<string | null>(null);
   const [results, setResults] = useState<SearchTermResult[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,9 +55,11 @@ export default function SearchTermDemo() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const terms = parseSearchTerms(searchInput);
+    const bu = buInput.trim();
     setSubmittedTerms(terms);
+    setSubmittedBu(bu);
 
-    if (terms.length === 0) {
+    if (terms.length === 0 && !bu) {
       setResults([]);
       return;
     }
@@ -63,7 +72,7 @@ export default function SearchTermDemo() {
         model: config.models.page,
         apiKey: config.envs.builderApiKey,
         locale,
-        query: { "data.searchTerms": { $in: terms } },
+        query: buildQuery(terms, bu),
         limit: 20,
       });
 
@@ -87,7 +96,11 @@ export default function SearchTermDemo() {
     }
   }
 
-  const codeExample = buildCodeExample(submittedTerms ?? parseSearchTerms(searchInput), locale);
+  const codeExample = buildCodeExample(
+    submittedTerms ?? parseSearchTerms(searchInput),
+    submittedBu ?? buInput.trim(),
+    locale,
+  );
 
   return (
     <div className="flex flex-col gap-10">
@@ -109,6 +122,15 @@ export default function SearchTermDemo() {
               placeholder="cheese, butter"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
+            />
+
+            <FormInput
+              className="sm:w-32"
+              label="BU"
+              helperText="Matches data.bu (OR)"
+              placeholder="123"
+              value={buInput}
+              onChange={(e) => setBuInput(e.target.value)}
             />
 
             <Button type="submit" disabled={loading}>
