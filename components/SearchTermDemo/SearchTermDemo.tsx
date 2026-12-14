@@ -186,14 +186,22 @@ export default function SearchTermDemo() {
                       <Text variant="label" as="p">{result.title}</Text>
                     )}
                     <div className="mt-2 flex flex-wrap gap-1.5">
-                      {result.searchTerms.map((term) => (
-                        <Badge
-                          key={term}
-                          variant={result.matchedTerms.includes(term) ? "secondary" : "outline"}
-                        >
-                          {term}
-                        </Badge>
-                      ))}
+                      {result.searchTerms.map((term) => {
+                        const isMatch = result.matchedTerms.includes(term);
+                        return (
+                          <Badge
+                            key={term}
+                            variant={isMatch ? "secondary" : "outline"}
+                            className={
+                              isMatch
+                                ? "rounded-none border-2 border-primary ring-2 ring-primary/30"
+                                : undefined
+                            }
+                          >
+                            {term}
+                          </Badge>
+                        );
+                      })}
                     </div>
                   </div>
                 );
