@@ -30,7 +30,21 @@ function buildQuery(terms: string[], bu: string): Record<string, unknown> {
   return conditions.length > 1 ? { $or: conditions } : (conditions[0] ?? {});
 }
 
-function buildCodeExample(terms: string[], bu: string, locale: string): string {
+function buildCodeExample(terms: string[], locale: string): string {
+  const termsList = terms.length > 0 ? terms : ["cheese", "butter"];
+  return `import { fetchEntries } from "@builder.io/sdk-react";
+
+const entries = await fetchEntries({
+  model: "${config.models.page}",
+  apiKey: config.envs.builderApiKey,
+  locale: "${locale}",
+  query: {
+    "data.searchTerms": { $in: ${JSON.stringify(termsList)} },
+  },
+});`;
+}
+
+function buildOrCodeExample(terms: string[], bu: string, locale: string): string {
   const termsList = JSON.stringify(terms.length > 0 ? terms : ["cheese", "butter"]);
   const buValue = JSON.stringify(bu || "123");
   return `import { fetchEntries } from "@builder.io/sdk-react";
@@ -102,8 +116,10 @@ export default function SearchTermDemo() {
     }
   }
 
-  const codeExample = buildCodeExample(
-    submittedTerms ?? parseSearchTerms(searchInput),
+  const activeTerms = submittedTerms ?? parseSearchTerms(searchInput);
+  const codeExample = buildCodeExample(activeTerms, locale);
+  const orCodeExample = buildOrCodeExample(
+    activeTerms,
     submittedBu ?? buInput.trim(),
     locale,
   );
@@ -195,6 +211,17 @@ export default function SearchTermDemo() {
         </Text>
         <pre className="overflow-x-auto rounded-lg bg-muted p-4 text-sm">
           <code className="font-mono">{codeExample}</code>
+        </pre>
+      </div>
+
+      <div>
+        <Text variant="h5" as="h3" className="mb-3">Combining conditions with OR</Text>
+        <Text variant="body-sm" color="muted" className="mb-3">
+          Wrap conditions in `$or` to return entries that match either `data.searchTerms` or
+          `data.bu`.
+        </Text>
+        <pre className="overflow-x-auto rounded-lg bg-muted p-4 text-sm">
+          <code className="font-mono">{orCodeExample}</code>
         </pre>
       </div>
     </div>
